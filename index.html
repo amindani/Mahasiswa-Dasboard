@@ -227,6 +227,81 @@
                 flex: 1;
             }
         }
+    
+        /* TOMBOL AUDIO DAN LINGKARAN PROGRES UNGGAHAN */
+        .topbar-actions { gap: 10px; }
+        .upload-progress-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .upload-progress-card {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-width: 0;
+            padding: 22px;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            background: rgba(255,255,255,.88);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+        }
+        .progress-ring {
+            --progress: 0%;
+            width: 112px;
+            height: 112px;
+            flex: 0 0 112px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary) var(--progress), var(--line) 0);
+            position: relative;
+        }
+        .progress-ring::before {
+            content: "";
+            position: absolute;
+            inset: 9px;
+            border-radius: 50%;
+            background: var(--surface);
+        }
+        .progress-ring-inner {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+        .progress-ring-inner strong {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 25px;
+            line-height: 1.2;
+            color: var(--text);
+        }
+        .progress-ring-inner span {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .task-ring { background: conic-gradient(#e89142 var(--progress), var(--line) 0); }
+        .progress-copy { min-width: 0; }
+        .progress-kicker { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+        .progress-copy h3 { margin: 5px 0; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; }
+        .progress-copy p, .progress-footnote { color: var(--muted); font-size: 11px; line-height: 1.6; }
+        .progress-footnote { margin-top: 12px; }
+        .dark-theme .upload-progress-card { background: rgba(29,35,48,.9); }
+        @media (max-width: 700px) {
+            .upload-progress-grid { grid-template-columns: 1fr; }
+            .upload-progress-card { padding: 18px; }
+        }
+        @media (max-width: 380px) {
+            .progress-ring { width: 92px; height: 92px; flex-basis: 92px; }
+            .progress-ring-inner strong { font-size: 21px; }
+            .upload-progress-card { gap: 14px; }
+        }
+
     </style>
 </head>
 
@@ -331,6 +406,17 @@
                     <i></i>
                     Mahasiswa
                 </div>
+
+                <button
+                    class="icon-button"
+                    id="audioToggle"
+                    type="button"
+                    aria-label="Nyalakan suara video background"
+                    aria-pressed="false"
+                    title="Nyalakan suara"
+                >
+                    <span class="material-icons-sharp">volume_off</span>
+                </button>
 
                 <button
                     class="icon-button"
@@ -452,6 +538,49 @@
                 </article>
 
             </div>
+        </section>
+
+
+        <!-- PROGRES ARSIP AKADEMIK -->
+        <section class="content-section" id="progres-arsip">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">STATISTIK UNGGAHAN</span>
+                    <h2>Progres Materi & Tugas</h2>
+                    <p>Jumlah file dan persentase masing-masing kategori dari seluruh arsip yang sudah diunggah.</p>
+                </div>
+            </div>
+
+            <div class="upload-progress-grid">
+                <article class="upload-progress-card">
+                    <div class="progress-ring" id="materiProgressRing" role="img" aria-label="Materi kuliah: 0 persen dari seluruh arsip">
+                        <div class="progress-ring-inner">
+                            <strong id="materiProgressPercent">0%</strong>
+                            <span>Materi</span>
+                        </div>
+                    </div>
+                    <div class="progress-copy">
+                        <span class="progress-kicker">ARSIP MATERI</span>
+                        <h3 id="materiUploadCount">0 file</h3>
+                        <p>Materi kuliah yang sudah diunggah</p>
+                    </div>
+                </article>
+
+                <article class="upload-progress-card">
+                    <div class="progress-ring task-ring" id="tugasProgressRing" role="img" aria-label="Tugas kuliah: 0 persen dari seluruh arsip">
+                        <div class="progress-ring-inner">
+                            <strong id="tugasProgressPercent">0%</strong>
+                            <span>Tugas</span>
+                        </div>
+                    </div>
+                    <div class="progress-copy">
+                        <span class="progress-kicker">ARSIP TUGAS</span>
+                        <h3 id="tugasUploadCount">0 file</h3>
+                        <p>Tugas kuliah yang sudah diunggah</p>
+                    </div>
+                </article>
+            </div>
+            <p class="progress-footnote" id="uploadProgressNote">Belum ada arsip yang diunggah.</p>
         </section>
 
         <!-- PROFIL MAHASISWA -->
@@ -637,6 +766,40 @@
             ).textContent = "light_mode";
         }
 
+        /* ======================================
+           KONTROL SUARA VIDEO BACKGROUND
+           Browser memulai video dalam keadaan mute.
+           Suara baru aktif setelah tombol ditekan pengguna.
+        ====================================== */
+        const bgVideo = document.getElementById("bg-video");
+        const audioToggle = document.getElementById("audioToggle");
+
+        audioToggle.addEventListener("click", async function () {
+            const enableAudio = bgVideo.muted;
+            if (enableAudio) {
+                try {
+                    bgVideo.muted = false;
+                    await bgVideo.play();
+                    audioToggle.querySelector(".material-icons-sharp").textContent = "volume_up";
+                    audioToggle.setAttribute("aria-label", "Matikan suara video background");
+                    audioToggle.setAttribute("title", "Matikan suara");
+                    audioToggle.setAttribute("aria-pressed", "true");
+                } catch (error) {
+                    bgVideo.muted = true;
+                    audioToggle.querySelector(".material-icons-sharp").textContent = "volume_off";
+                    audioToggle.setAttribute("aria-label", "Suara tidak dapat dinyalakan");
+                    audioToggle.setAttribute("title", "Browser tidak mengizinkan pemutaran suara");
+                    console.warn("Audio video background tidak dapat diputar:", error);
+                }
+            } else {
+                bgVideo.muted = true;
+                audioToggle.querySelector(".material-icons-sharp").textContent = "volume_off";
+                audioToggle.setAttribute("aria-label", "Nyalakan suara video background");
+                audioToggle.setAttribute("title", "Nyalakan suara");
+                audioToggle.setAttribute("aria-pressed", "false");
+            }
+        });
+
 
         /* ======================================
            MENU UNTUK LAYAR HP
@@ -690,6 +853,40 @@
             if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
             return (bytes / (1024 * 1024)).toFixed(2) + " MB";
         }
+
+        function inferCategoryFromName(filename) {
+            const normalized = String(filename || "").toLowerCase().replace(/[_-]+/g, " ");
+            return /(^|\\b)(tugas|laporan|makalah|praktikum|uts|uas|kuis|quiz|ujian)(\\b|\\d)/i.test(normalized)
+                ? "Tugas Kuliah" : "Materi Kuliah";
+        }
+
+        function updateUploadProgress(documents) {
+            const counts = { materi: 0, tugas: 0 };
+            documents.forEach(function (file) {
+                const category = String(file.category || inferCategoryFromName(file.name)).toLowerCase();
+                if (category.includes("tugas")) counts.tugas += 1;
+                else if (category.includes("materi")) counts.materi += 1;
+            });
+
+            const total = counts.materi + counts.tugas;
+            const materiPercent = total ? Math.round((counts.materi / total) * 100) : 0;
+            const tugasPercent = total ? 100 - materiPercent : 0;
+
+            document.getElementById("materiUploadCount").textContent = counts.materi + " file";
+            document.getElementById("tugasUploadCount").textContent = counts.tugas + " file";
+            document.getElementById("materiProgressPercent").textContent = materiPercent + "%";
+            document.getElementById("tugasProgressPercent").textContent = tugasPercent + "%";
+            document.getElementById("materiProgressRing").style.setProperty("--progress", materiPercent + "%");
+            document.getElementById("tugasProgressRing").style.setProperty("--progress", tugasPercent + "%");
+            document.getElementById("materiProgressRing").setAttribute("aria-label",
+                "Materi kuliah: " + counts.materi + " file, " + materiPercent + " persen dari seluruh arsip");
+            document.getElementById("tugasProgressRing").setAttribute("aria-label",
+                "Tugas kuliah: " + counts.tugas + " file, " + tugasPercent + " persen dari seluruh arsip");
+            document.getElementById("uploadProgressNote").textContent = total
+                ? "Total " + total + " file materi dan tugas. Persentase menunjukkan porsi setiap kategori dari seluruh arsip."
+                : "Belum ada arsip materi atau tugas yang diunggah.";
+        }
+
         function renderDocuments(documents) {
             documentList.innerHTML = "";
             documentCount.textContent = documents.length + " dokumen";
@@ -746,7 +943,7 @@
                     (data || []).forEach(function(row) {
                         const publicData = client.storage.from("materi-tugas").getPublicUrl(row.storage_path).data;
                         docs.push({ name: row.file_name, public_url: publicData.publicUrl, size: row.file_size,
-                            description: [row.category, row.description].filter(Boolean).join(" · "), source: "supabase" });
+                            category: row.category, description: [row.category, row.description].filter(Boolean).join(" · "), source: "supabase" });
                     });
                 } catch (error) { console.error("Supabase gagal dimuat:", error); }
             }
@@ -756,11 +953,12 @@
                 const files = await response.json();
                 if (Array.isArray(files)) files.filter(file => file.type === "file" && supportedExtensions.includes(getFileExtension(file.name)))
                     .forEach(file => docs.push({ name: file.name, download_url: file.download_url || file.html_url,
-                        html_url: file.html_url, size: file.size, source: "github" }));
+                        html_url: file.html_url, size: file.size, category: inferCategoryFromName(file.name), source: "github" }));
             } catch (error) { console.warn("Dokumen GitHub tidak dapat dimuat:", error); }
             const seen = new Set();
             allDocuments = docs.filter(file => { const key = (file.name || "").toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; })
                 .sort((a, b) => a.name.localeCompare(b.name));
+            updateUploadProgress(allDocuments);
             renderDocuments(allDocuments);
             if (!allDocuments.length) {
                 documentList.innerHTML = `<div class="empty-state"><div class="empty-icon"><span class="material-icons-sharp">folder_open</span></div><h3>Belum ada dokumen</h3><p>Atur Supabase atau tambahkan berkas ke folder assets di GitHub.</p><p style="margin-top:12px"><a class="post-link" href="${githubAssetsPage}" target="_blank" rel="noopener">Buka folder assets di GitHub</a></p></div>`;
