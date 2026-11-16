@@ -856,7 +856,7 @@
 
         function inferCategoryFromName(filename) {
             const normalized = String(filename || "").toLowerCase().replace(/[_-]+/g, " ");
-            return /(^|\\b)(tugas|laporan|makalah|praktikum|uts|uas|kuis|quiz|ujian)(\\b|\\d)/i.test(normalized)
+            return /(^|\b)(tugas|laporan|makalah|praktikum|uts|uas|kuis|quiz|ujian)(\b|\d)/i.test(normalized)
                 ? "Tugas Kuliah" : "Materi Kuliah";
         }
 
